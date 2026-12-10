@@ -4,6 +4,7 @@
 // Sources amont : ktkarena-api/prisma/schema.prisma
 //               + ktkarena-api/src/modules/websocket/websocket.types.ts
 //               + ktkarena-api/src/shared/bet-origin.type.ts
+//               + ktkarena-api/src/shared/group-settings.constants.ts
 //
 // Flux de mise à jour : dans ktkarena-api, `npm run generate:contracts`, puis
 // synchroniser ici (voir README.md) et bumper la version de ce paquet.
@@ -69,6 +70,21 @@ export const PricingMode = {
 } as const;
 export type PricingMode = (typeof PricingMode)[keyof typeof PricingMode];
 
+export const MarketRegime = {
+  STANDARD: 'STANDARD',
+  LIVE_POT: 'LIVE_POT',
+} as const;
+export type MarketRegime = (typeof MarketRegime)[keyof typeof MarketRegime];
+
+export const PoolPhaseTrigger = {
+  SCHEDULED_JOB: 'SCHEDULED_JOB',
+  SAFETY_NET: 'SAFETY_NET',
+  ADMIN: 'ADMIN',
+  RESULT_AUTOMATION: 'RESULT_AUTOMATION',
+} as const;
+export type PoolPhaseTrigger =
+  (typeof PoolPhaseTrigger)[keyof typeof PoolPhaseTrigger];
+
 export const EventStatus = {
   DRAFT: 'DRAFT',
   OPEN: 'OPEN',
@@ -113,9 +129,45 @@ export const TransactionType = {
   WALL_RELEASED: 'WALL_RELEASED',
   WALL_PROPOSAL_LOCKED: 'WALL_PROPOSAL_LOCKED',
   WALL_PROPOSAL_RELEASED: 'WALL_PROPOSAL_RELEASED',
+  KTK_PURCHASE: 'KTK_PURCHASE',
+  WITHDRAWAL_PENDING: 'WITHDRAWAL_PENDING',
+  WITHDRAWAL_FEE: 'WITHDRAWAL_FEE',
+  WITHDRAWAL_REVERSED: 'WITHDRAWAL_REVERSED',
 } as const;
 export type TransactionType =
   (typeof TransactionType)[keyof typeof TransactionType];
+
+export const PaymentKind = {
+  PURCHASE: 'PURCHASE',
+  DEPOSIT: 'DEPOSIT',
+  WITHDRAWAL: 'WITHDRAWAL',
+} as const;
+export type PaymentKind = (typeof PaymentKind)[keyof typeof PaymentKind];
+
+export const PaymentStatus = {
+  PENDING: 'PENDING',
+  PROCESSING: 'PROCESSING',
+  SUCCEEDED: 'SUCCEEDED',
+  FAILED: 'FAILED',
+  EXPIRED: 'EXPIRED',
+  CANCELLED: 'CANCELLED',
+} as const;
+export type PaymentStatus = (typeof PaymentStatus)[keyof typeof PaymentStatus];
+
+export const PaymentMethod = {
+  CARD: 'CARD',
+  ORANGE_MONEY: 'ORANGE_MONEY',
+  MTN_MOMO: 'MTN_MOMO',
+} as const;
+export type PaymentMethod = (typeof PaymentMethod)[keyof typeof PaymentMethod];
+
+export const KycStatus = {
+  NONE: 'NONE',
+  PENDING: 'PENDING',
+  VERIFIED: 'VERIFIED',
+  REJECTED: 'REJECTED',
+} as const;
+export type KycStatus = (typeof KycStatus)[keyof typeof KycStatus];
 
 export const ReferralStatus = {
   PENDING: 'PENDING',
@@ -133,6 +185,7 @@ export const ShopItemType = {
   EMOTE: 'EMOTE',
   KLASH_STICKER: 'KLASH_STICKER',
   KLASH_TEXTURE: 'KLASH_TEXTURE',
+  KLASH_INK: 'KLASH_INK',
 } as const;
 export type ShopItemType = (typeof ShopItemType)[keyof typeof ShopItemType];
 
@@ -153,10 +206,20 @@ export const ShopItemCurrency = {
 export type ShopItemCurrency =
   (typeof ShopItemCurrency)[keyof typeof ShopItemCurrency];
 
+export const OnboardingStep = {
+  USERNAME: 'USERNAME',
+  STARTING_BALANCE: 'STARTING_BALANCE',
+  FIRST_BET: 'FIRST_BET',
+  NOTIFICATIONS: 'NOTIFICATIONS',
+} as const;
+export type OnboardingStep =
+  (typeof OnboardingStep)[keyof typeof OnboardingStep];
+
 export const EmailVerificationPurpose = {
   LOGIN: 'LOGIN',
   ACCOUNT_DELETION: 'ACCOUNT_DELETION',
   EMAIL_CHANGE: 'EMAIL_CHANGE',
+  TWO_FACTOR: 'TWO_FACTOR',
 } as const;
 export type EmailVerificationPurpose =
   (typeof EmailVerificationPurpose)[keyof typeof EmailVerificationPurpose];
@@ -200,6 +263,19 @@ export const UserReportStatus = {
 } as const;
 export type UserReportStatus =
   (typeof UserReportStatus)[keyof typeof UserReportStatus];
+
+export const ContentReportTargetType = {
+  WALL_BET: 'WALL_BET',
+  DM_MESSAGE: 'DM_MESSAGE',
+  GROUP_MESSAGE: 'GROUP_MESSAGE',
+  EVENT_CHAT_MESSAGE: 'EVENT_CHAT_MESSAGE',
+  MATCH_CHAT_MESSAGE: 'MATCH_CHAT_MESSAGE',
+  FEED_COMMENT: 'FEED_COMMENT',
+  WALL_COMMENT: 'WALL_COMMENT',
+  FEED_POST: 'FEED_POST',
+} as const;
+export type ContentReportTargetType =
+  (typeof ContentReportTargetType)[keyof typeof ContentReportTargetType];
 
 export const NotificationType = {
   FRIEND_REQUEST: 'FRIEND_REQUEST',
@@ -267,6 +343,16 @@ export const NotificationType = {
   WALL_BET_MATCHED: 'WALL_BET_MATCHED',
   WALL_BET_COMPLETED: 'WALL_BET_COMPLETED',
   WALL_BET_RELEASED: 'WALL_BET_RELEASED',
+  WALL_BET_COMMENTED: 'WALL_BET_COMMENTED',
+  DISPUTE_RESOLVED: 'DISPUTE_RESOLVED',
+  PAYMENT_SUCCEEDED: 'PAYMENT_SUCCEEDED',
+  PAYMENT_FAILED: 'PAYMENT_FAILED',
+  REFERRAL_JOINED: 'REFERRAL_JOINED',
+  REFERRAL_FIRST_WIN: 'REFERRAL_FIRST_WIN',
+  SONIC_PACK_APPROVED: 'SONIC_PACK_APPROVED',
+  SONIC_PACK_REJECTED: 'SONIC_PACK_REJECTED',
+  SONIC_STICKER_SAVED: 'SONIC_STICKER_SAVED',
+  MENTIONED: 'MENTIONED',
 } as const;
 export type NotificationType =
   (typeof NotificationType)[keyof typeof NotificationType];
@@ -284,6 +370,7 @@ export type NotificationScheduleStatus =
 export const MissionType = {
   DAILY: 'DAILY',
   WEEKLY: 'WEEKLY',
+  SEASON: 'SEASON',
 } as const;
 export type MissionType = (typeof MissionType)[keyof typeof MissionType];
 
@@ -379,6 +466,7 @@ export type PoolAcceptance =
 
 export const OAuthProvider = {
   GOOGLE: 'GOOGLE',
+  APPLE: 'APPLE',
 } as const;
 export type OAuthProvider = (typeof OAuthProvider)[keyof typeof OAuthProvider];
 
@@ -661,6 +749,7 @@ export const WallBetProposalStatus = {
   ACCEPTED: 'ACCEPTED',
   DECLINED: 'DECLINED',
   EXPIRED: 'EXPIRED',
+  WITHDRAWN: 'WITHDRAWN',
 } as const;
 export type WallBetProposalStatus =
   (typeof WallBetProposalStatus)[keyof typeof WallBetProposalStatus];
@@ -678,8 +767,10 @@ export const WsEvent = {
   BET_PLACED: 'bet:placed',
   BET_MATCHED: 'bet:matched',
   BET_STATUS_CHANGED: 'bet:status_changed',
+  BET_LOT_FORMED: 'bet:lot_formed',
   CHAT_MESSAGE: 'chat:message',
   CHAT_REACTION: 'chat:reaction',
+  CHAT_MESSAGE_DELETED: 'chat:message_deleted',
   EVENT_ODDS_UPDATE: 'event:odds_update',
   EVENT_RESOLVED: 'event:resolved',
   EVENT_NEW: 'event:new',
@@ -701,6 +792,7 @@ export const WsEvent = {
   EVENT_CHAT_HISTORY: 'event_chat:history',
   EVENT_CHAT_ERROR: 'event_chat:error',
   EVENT_CHAT_RESOLVED: 'event_chat:resolved',
+  EVENT_CHAT_MESSAGE_DELETED: 'event_chat:message_deleted',
   EVENT_CHAT_MOMENTUM: 'event_chat:momentum',
   EVENT_CHAT_BET_TICKER: 'event_chat:bet_ticker',
   EVENT_CHAT_MILESTONE: 'event_chat:milestone',
@@ -738,9 +830,11 @@ export const WsEvent = {
   GROUP_MESSAGE_TRANSCRIBED: 'group:message_transcribed',
   GROUP_BET_PLACED: 'group:bet_placed',
   GROUP_BET_RESOLVED: 'group:bet_resolved',
+  GROUP_EVENT_RESOLVED: 'group:event_resolved',
   GROUP_MEMBER_JOINED: 'group:member_joined',
   GROUP_MEMBER_LEFT: 'group:member_left',
   GROUP_READ: 'group:read',
+  GROUP_UPDATED: 'group:updated',
   CALL_INCOMING: 'call:incoming',
   CALL_RINGING: 'call:ringing',
   CALL_ACCEPTED: 'call:accepted',
@@ -918,6 +1012,31 @@ export const BetOrigin = {
 } as const;
 export type BetOrigin = (typeof BetOrigin)[keyof typeof BetOrigin];
 
+// === Réglages de ligue (colonnes String de Group, PAS des enums Prisma) ===
+// Source: src/shared/group-settings.constants.ts — mêmes valeurs que la
+// validation de PATCH /groups/:id (UpdateGroupDto, @IsIn).
+export const GroupInvitePolicy = {
+  OWNER: 'OWNER',
+  ADMINS: 'ADMINS',
+  MEMBERS: 'MEMBERS',
+} as const;
+export type GroupInvitePolicy =
+  (typeof GroupInvitePolicy)[keyof typeof GroupInvitePolicy];
+export const GroupLeaderboardVisibility = {
+  ALL: 'ALL',
+  TOP_3: 'TOP_3',
+  HIDDEN: 'HIDDEN',
+} as const;
+export type GroupLeaderboardVisibility =
+  (typeof GroupLeaderboardVisibility)[keyof typeof GroupLeaderboardVisibility];
+export const GroupEventCreationPolicy = {
+  OWNER: 'OWNER',
+  ADMINS: 'ADMINS',
+  MEMBERS: 'MEMBERS',
+} as const;
+export type GroupEventCreationPolicy =
+  (typeof GroupEventCreationPolicy)[keyof typeof GroupEventCreationPolicy];
+
 // === Sous-ensembles sémantiques (émis / informatifs) ===
 // Propriétés du CODE serveur, non dérivables du schéma. Gardées par
 // src/shared/contracts/contracts-semantics.guard.spec.ts.
@@ -927,6 +1046,7 @@ export const WALL_NOTIFICATION_TYPES_EMITTED = [
   NotificationType.WALL_PROPOSAL_RECEIVED,
   NotificationType.WALL_PROPOSAL_DECLINED,
   NotificationType.WALL_BET_MATCHED,
+  NotificationType.WALL_BET_COMMENTED,
 ] as const;
 /**
  * Déclarés en base, AUCUN émetteur serveur — NE PAS router, NE PAS câbler
@@ -934,6 +1054,21 @@ export const WALL_NOTIFICATION_TYPES_EMITTED = [
  * ces valeurs, c'est du code mort qu'aucun outil ne signale.
  */
 export const WALL_NOTIFICATION_TYPES_DECLARED_ONLY = [
+  NotificationType.WALL_BET_COMPLETED,
+  NotificationType.WALL_BET_RELEASED,
+] as const;
+/**
+ * Refonte P4 — TOUS les types déclarés en base sans AUCUN émetteur serveur
+ * (les deux muraux compris). Le serveur ne les enverra jamais : ne pas les
+ * router, ne pas leur câbler d'écran ni d'icône.
+ */
+export const NOTIFICATION_TYPES_NEVER_EMITTED = [
+  NotificationType.EVENT_STARTING_SOON,
+  NotificationType.PREDICTION_BADGE_NUDGE,
+  NotificationType.MISSION_ALMOST_DONE,
+  NotificationType.LEVEL_UP_NEAR,
+  NotificationType.SHOP_NEW_ITEM,
+  NotificationType.RANKING_OVERTAKEN,
   NotificationType.WALL_BET_COMPLETED,
   NotificationType.WALL_BET_RELEASED,
 ] as const;

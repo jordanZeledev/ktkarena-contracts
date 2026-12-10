@@ -6,11 +6,72 @@ Toutes les versions sont des **ajouts**. Rien n'a jamais été retiré ni renomm
 > de compilation, ni avertissement : la nouvelle valeur n'est simplement pas là, et une comparaison
 > contre une chaîne serveur inconnue tombe dans le repli. C'est pourquoi ce fichier existe.
 >
-> ⚠️ **Ce fichier n'est PAS embarqué dans le paquet installé** (`files: ["dist", "src"]`, mesuré au
-> 2026-08-31 : un `npm pack` ne contient que `README.md`, `package.json`, `dist/` et `src/`). Pour
-> savoir ce qui a changé, il faut ouvrir ce dépôt.
+> ✅ **Ce fichier voyage avec le paquet installé** (`files` contient `CHANGELOG.md` depuis `0c52c8f` ;
+> mesuré le 2026-12-10 : `npm pack --dry-run` liste `CHANGELOG.md`). Un consommateur le lit dans
+> `node_modules/@ktk/contracts/CHANGELOG.md`.
 
 ---
+
+## v1.6.0 — 2026-12-10
+
+**Resynchronisation : 85 jours de dérive acquittée, jamais publiée.** Le contrat de l'API a dépassé
+`v1.5.0` le 2026-09-16 (`bet:lot_formed`). Le registre `ktkarena-api/scripts/contracts-ledger.json` a
+ensuite acquitté 13 élargissements sans qu'aucun tag ne les porte. Cette version rattrape tout :
+**+12 symboles, +25 valeurs dans 9 symboles existants**. Rien n'est retiré ni renommé. Le corps de
+`src/index.ts` est identique à `contracts.ts` de l'API (empreinte vérifiée par `verify:receivable`).
+
+### Symboles neufs
+
+| symbole | valeurs | d'où |
+| --- | --- | --- |
+| `MarketRegime` | `STANDARD` · `LIVE_POT` | pot commun vivant (drapeaux **fermés** au lancement) |
+| `PoolPhaseTrigger` | `SCHEDULED_JOB` · `SAFETY_NET` · `ADMIN` · `RESULT_AUTOMATION` | pot commun vivant, servi à la console |
+| `PaymentKind` | `PURCHASE` · `DEPOSIT` · `WITHDRAWAL` | socle de paiement (#550, **hors lancement**) |
+| `PaymentStatus` | `PENDING` · `PROCESSING` · `SUCCEEDED` · `FAILED` · `EXPIRED` · `CANCELLED` | idem |
+| `PaymentMethod` | `CARD` · `ORANGE_MONEY` · `MTN_MOMO` | idem |
+| `KycStatus` | `NONE` · `PENDING` · `VERIFIED` · `REJECTED` | idem |
+| `OnboardingStep` | `USERNAME` · `STARTING_BALANCE` · `FIRST_BET` · `NOTIFICATIONS` | B43 |
+| `ContentReportTargetType` | `WALL_BET` · `DM_MESSAGE` · `GROUP_MESSAGE` · `EVENT_CHAT_MESSAGE` · `MATCH_CHAT_MESSAGE` · `FEED_COMMENT` · `WALL_COMMENT` · `FEED_POST` | `POST /reports` |
+| `GroupInvitePolicy` | `OWNER` · `ADMINS` · `MEMBERS` | réglages de ligue (colonnes `String`, pas des enums Prisma) |
+| `GroupLeaderboardVisibility` | `ALL` · `TOP_3` · `HIDDEN` | idem |
+| `GroupEventCreationPolicy` | `OWNER` · `ADMINS` · `MEMBERS` | idem (gouverne les **défis** de groupe malgré son nom) |
+| `NOTIFICATION_TYPES_NEVER_EMITTED` | 8 types déclarés sans aucun émetteur serveur | refonte P4 |
+
+> ⚠️ **`NOTIFICATION_TYPES_NEVER_EMITTED` : ne pas router ces types, ne leur câbler ni écran ni icône.**
+> Le serveur ne les enverra jamais. Il inclut les deux types muraux de
+> `WALL_NOTIFICATION_TYPES_DECLARED_ONLY`.
+
+### Valeurs ajoutées à des symboles existants
+
+- `TransactionType` — `KTK_PURCHASE`, `WITHDRAWAL_PENDING`, `WITHDRAWAL_FEE`, `WITHDRAWAL_REVERSED` (15 → 19).
+  Le paiement est hors lancement : ces lignes ne s'écrivent pas encore en production. Elles sont toutes
+  `movesWallet === true`.
+- `NotificationType` — `WALL_BET_COMMENTED`, `DISPUTE_RESOLVED`, `PAYMENT_SUCCEEDED`, `PAYMENT_FAILED`,
+  `REFERRAL_JOINED`, `REFERRAL_FIRST_WIN`, `SONIC_PACK_APPROVED`, `SONIC_PACK_REJECTED`,
+  `SONIC_STICKER_SAVED`, `MENTIONED` (65 → 75).
+- `WALL_NOTIFICATION_TYPES_EMITTED` — `WALL_BET_COMMENTED`.
+- `ShopItemType` — `KLASH_INK` (l'encre de la pique d'une carte de klash).
+- `EmailVerificationPurpose` — `TWO_FACTOR`.
+- `MissionType` — `SEASON`.
+- `OAuthProvider` — `APPLE`.
+- `WallBetProposalStatus` — `WITHDRAWN` (#554).
+- `WsEvent` — `BET_LOT_FORMED` (`bet:lot_formed`), `CHAT_MESSAGE_DELETED`, `EVENT_CHAT_MESSAGE_DELETED`,
+  `GROUP_EVENT_RESOLVED`, `GROUP_UPDATED` (78 → 83).
+
+> 🔴 **`ShopItemType.KLASH_INK` casse un `Record<ShopItemType, …>` exhaustif à la compilation.** C'est
+> voulu : c'est la seule façon pour un ajout d'être bruyant. Chez `ktkarena-web`, `ITEM_TYPE_CONFIG`
+> (`src/types/shop.ts`) doit recevoir son entrée **dans la PR qui bumpe** (WEB-44). Un
+> `Object.values(ShopItemType)` itéré sans garde planterait sinon à l'exécution.
+
+### Consommateurs
+
+- `ktkarena-web` — ref `#v1.5.0` → `#v1.6.0` dans `package.json`, **puis** `npm update @ktk/contracts`
+  (`npm install` seul garde l'ancien SHA, voir README) ; WEB-44 au plus tard dans la même PR.
+- `ktkarena-api` — repasser `scripts/contracts-ledger.json` à `published` / `latestKnownTag: "v1.6.0"`
+  une fois le tag posé.
+- `ktkarena-mobile`, `ktkarena-admin` — ne consomment pas le paquet en production (décision n° 2 du
+  lancement) : leurs miroirs sont confrontés à ce contenu par leur garde (`ds:enums` étendue, test
+  vitest) et par l'audit de dérive.
 
 ## v1.5.0 — 2026-09-12
 

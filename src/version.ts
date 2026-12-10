@@ -10,7 +10,7 @@
 // Rien dans le paquet ne permettait de l'asserter. Maintenant si :
 //
 //   import { CONTRACTS_VERSION } from '@ktk/contracts/version';
-//   expect(CONTRACTS_VERSION).toBe('1.4.0');   // échoue quand tu prends du retard
+//   expect(CONTRACTS_VERSION).toBe('1.6.0');   // la version que TON package.json épingle
 //
 // ⚠️ POURQUOI PAS DANS `index.ts` — ce n'est pas une préférence de rangement.
 // Le CORPS de `src/index.ts` doit rester identique, octet pour octet, à celui de
@@ -26,4 +26,4 @@
 // échoue donc si les deux ne concordent pas. Bumper l'un sans l'autre bloque.
 
 /** Version de ce paquet. DOIT rester égale au champ `version` de `package.json`. */
-export const CONTRACTS_VERSION = '1.5.0';
+export const CONTRACTS_VERSION = '1.6.0';
