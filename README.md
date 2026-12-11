@@ -22,7 +22,6 @@ client ne l'utilise, et elle casse les builds qui n'ont que le dépôt (EAS, Ver
 }
 ```
 
-
 ### En CI / production — via dépendance git (recommandé)
 
 1. Le dépôt est initialisé et poussé sur
@@ -91,7 +90,7 @@ d'installation :
 
 ## Flux de mise à jour
 
-1. Modifier `schema.prisma` dans `ktkarena-api`.
+1. Modifier l'une des cinq sources (voir en tête) dans `ktkarena-api`.
 2. `npm run generate:contracts` dans l'API.
 3. Copier `ktkarena-api/src/shared/contracts.ts` → `ktkarena-contracts/src/index.ts` (conserver
    l'en-tête de ce fichier).
@@ -115,8 +114,8 @@ automatiquement. Les gardes de l'étape 4 existent, la copie de l'étape 3 reste
 - `ktkarena-web` : **consomme réellement le paquet**, via une dépendance **git** —
   `github:jordanZeledev/ktkarena-contracts#v1.5.0` (PR web #152, lockfile résolu sur `6dcbbdf`).
   Monte en `v1.6.0` en changeant la ref `#v1.5.0` → `#v1.6.0` **puis** `npm update @ktk/contracts`
-  (ou `npm install "github:jordanZeledev/ktkarena-contracts#v1.6.0"`), et WEB-44 au plus tard dans la
-  même PR (voir CHANGELOG).
+  (ou `npm install "github:jordanZeledev/ktkarena-contracts#v1.6.0"`), et WEB-44 et les deux
+  `Record<TransactionType, …>` de `LedgerTable.tsx` au plus tard dans la même PR (voir CHANGELOG).
 - `ktkarena-admin` : **ne l'importe pas en production**. Ses enums sont recopiés à la main (une
   trentaine de types dans une vingtaine de fichiers). Décision n° 2 : ils seront confrontés à ce paquet par un **test vitest** (à écrire par la console à partir de `v1.6.0`) :
   `@ktk/contracts` en `devDependency` épinglée sur le tag, importée par le seul fichier de test. Rien

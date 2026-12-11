@@ -70,10 +70,17 @@ plus bas). Aucune valeur d'enum n'est retirée ni renommée. Le corps de `src/in
 - `WsEvent` — `BET_LOT_FORMED` (`bet:lot_formed`), `CHAT_MESSAGE_DELETED`, `EVENT_CHAT_MESSAGE_DELETED`,
   `GROUP_EVENT_RESOLVED`, `GROUP_UPDATED` (78 → 83).
 
-> 🔴 **`ShopItemType.KLASH_INK` casse un `Record<ShopItemType, …>` exhaustif à la compilation.** C'est
-> voulu : c'est la seule façon pour un ajout d'être bruyant. Chez `ktkarena-web`, `ITEM_TYPE_CONFIG`
-> (`src/types/shop.ts`) doit recevoir son entrée **dans la PR qui bumpe** (WEB-44). Un
-> `Object.values(ShopItemType)` itéré sans garde planterait sinon à l'exécution.
+> 🔴 **Trois `Record` exhaustifs du web cassent à la compilation à la montée** — c'est voulu, c'est
+> ce qui rend ces ajouts bruyants (mesuré contre `ktkarena-web` `origin/HEAD` le 2026-12-11) :
+>
+> - `ITEM_TYPE_CONFIG` (`src/types/shop.ts:121`, `Record<ShopItemType, …>`) : il manque `KLASH_INK`
+>   (WEB-44) ;
+> - `TX_ICONS` et `TX_APLAT` (`src/components/wallet/LedgerTable.tsx:43` et `:96`,
+>   `Record<TransactionType, …>`) : il manque `KTK_PURCHASE`, `WITHDRAWAL_PENDING`, `WITHDRAWAL_FEE`,
+>   `WITHDRAWAL_REVERSED`.
+>
+> Les trois entrées vont **dans la PR qui bumpe**, au plus tard. Le rendu de la boutique a déjà un
+> repli (`configDuType()`, `shop.ts:156`) : le risque est la compilation, pas l'exécution.
 
 ### Reclassement : `WALL_BET_RELEASED` est désormais émis
 
@@ -81,13 +88,15 @@ plus bas). Aucune valeur d'enum n'est retirée ni renommée. Le corps de `src/in
 `WALL_NOTIFICATION_TYPES_EMITTED` : depuis l'api #628, l'annulation d'un klash par l'administration
 notifie son auteur. La valeur existe toujours dans `NotificationType` ; seule sa classe change. Un
 consommateur qui réunit les deux listes (le web, `WALL_NOTIFICATION_TYPES` dans `src/types/wall.ts`)
-garde la même union ; un consommateur qui testait `DECLARED_ONLY.includes(WALL_BET_RELEASED)` reçoit
+voit son union passer de 6 à 7 valeurs, à cause de l'ajout de `WALL_BET_COMMENTED` et non du
+reclassement ; les commentaires de `wall.ts` (« les six », « les quatre », « ces deux-là ») sont à
+mettre à jour à la montée. Un consommateur qui testait `DECLARED_ONLY.includes(WALL_BET_RELEASED)` reçoit
 une erreur de type, et c'est voulu.
 
 ### Consommateurs
 
 - `ktkarena-web` — ref `#v1.5.0` → `#v1.6.0` dans `package.json`, **puis** `npm update @ktk/contracts`
-  (`npm install` seul garde l'ancien SHA, voir README) ; WEB-44 au plus tard dans la même PR.
+  (`npm install` seul garde l'ancien SHA, voir README) ; WEB-44 et les deux `Record<TransactionType, …>` de `LedgerTable.tsx` au plus tard dans la même PR.
 - `ktkarena-api` — repasser `scripts/contracts-ledger.json` à `published` / `latestKnownTag: "v1.6.0"`
   une fois le tag posé.
 - `ktkarena-mobile`, `ktkarena-admin` — ne consomment pas le paquet en production (décision n° 2 du
