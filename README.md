@@ -119,6 +119,7 @@ automatiquement. Les gardes de l'étape 4 existent, la copie de l'étape 3 reste
 - `ktkarena-admin` : **ne l'importe pas en production**. Ses enums sont recopiés à la main (une
   trentaine de types dans une vingtaine de fichiers). Décision n° 2 : ils seront confrontés à ce paquet par un **test vitest** (ADM-58, PR admin #173, épinglé sur `v1.6.0`) :
   `@ktk/contracts` en `devDependency` épinglée sur le tag, importée par le seul fichier de test. Rien
-  n'entre dans le bundle.
+  n'entre dans le bundle. Monter en `v1.7.0` fait échouer la garde tant que `KLASH_THEME` manque au
+  miroir `shopApi.ts`, puis à `TYPE_LABELS` et `TYPE_COLORS` de `ShopAdminPage.tsx` (voir CHANGELOG).
 - `ktkarena-mobile` : **ne l'importe pas en production**. Ses miroirs (une quarantaine de types) sont
   confrontés à ce contenu par sa garde `ds:enums`, que le mobile étend pendant le lancement (décision n° 2). ⚠️ **NE PAS utiliser `file:../`** — les builds EAS cloud n'uploadent que le repo, une dépendance vers un dossier frère casse le build (vérifié juin 2026, fix/wallet-types-pagination). Deux options : dépendance **git** (`github:jordanZeledev/ktkarena-contracts#vX.Y.Z`, fonctionne sur EAS car npm la résout à l'installation et le dépôt est public), ou conserver une copie vendorée locale synchronisée par script avec commentaire pointant vers la source de vérité (état actuel).
