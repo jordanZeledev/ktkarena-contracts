@@ -2,7 +2,7 @@
 
 Package partagé d'enums et types publiés par `ktkarena-api` pour les clients KTKArena. Seul `ktkarena-web` l'importe en production ; le mobile et la console s'y confrontent (voir « Migration des clients existants »).
 
-**Source de vérité :** `ktkarena-api/src/shared/contracts.ts`, généré par `npm run generate:contracts` dans le dépôt API à partir de quatre sources : `prisma/schema.prisma`, `src/modules/websocket/websocket.types.ts`, `src/shared/bet-origin.type.ts` et `src/shared/group-settings.constants.ts` (ces deux dernières ne sont pas des enums Prisma).
+**Source de vérité :** `ktkarena-api/src/shared/contracts.ts`, généré par `npm run generate:contracts` dans le dépôt API à partir de cinq sources : `prisma/schema.prisma`, `src/modules/websocket/websocket.types.ts`, `src/shared/bet-origin.type.ts`, `src/shared/group-settings.constants.ts` et `src/shared/served-values.constants.ts` (ces trois dernières ne sont pas des enums Prisma).
 
 ## Pourquoi ce package
 

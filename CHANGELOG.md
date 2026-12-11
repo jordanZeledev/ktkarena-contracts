@@ -1,6 +1,8 @@
 # Changelog — `@ktk/contracts`
 
-Toutes les versions sont des **ajouts**. Rien n'a jamais été retiré ni renommé.
+Toutes les versions sont des **ajouts** : aucune valeur d'enum n'a jamais été retirée ni renommée.
+Seule exception de forme, en `v1.6.0` : `WALL_BET_RELEASED` change de sous-ensemble sémantique (voir
+cette entrée).
 
 > ⚠️ **Un ajout de valeur d'enum est silencieux chez un consommateur qui ne bumpe pas.** Ni erreur
 > de compilation, ni avertissement : la nouvelle valeur n'est simplement pas là, et une comparaison
@@ -12,13 +14,14 @@ Toutes les versions sont des **ajouts**. Rien n'a jamais été retiré ni renomm
 
 ---
 
-## v1.6.0 — 2026-12-10
+## v1.6.0 — 2026-12-11
 
-**Resynchronisation : 85 jours de dérive acquittée, jamais publiée.** Le contrat de l'API a dépassé
+**Resynchronisation : 86 jours de dérive acquittée, jamais publiée.** Le contrat de l'API a dépassé
 `v1.5.0` le 2026-09-16 (`bet:lot_formed`). Le registre `ktkarena-api/scripts/contracts-ledger.json` a
-ensuite acquitté 13 élargissements sans qu'aucun tag ne les porte. Cette version rattrape tout :
-**+12 symboles, +25 valeurs dans 9 symboles existants**. Rien n'est retiré ni renommé. Le corps de
-`src/index.ts` est identique à `contracts.ts` de l'API (empreinte vérifiée par `verify:receivable`).
+ensuite acquitté chaque élargissement (le dernier le 2026-12-11) sans qu'aucun tag ne les porte. Cette version rattrape tout :
+**+20 symboles, +26 valeurs dans 9 symboles existants**, et un reclassement (`WALL_BET_RELEASED`, voir
+plus bas). Aucune valeur d'enum n'est retirée ni renommée. Le corps de `src/index.ts` est identique à
+`contracts.ts` de l'API `main` `76f0ac81` (empreinte `eb98c5f5…`, vérifiée par `verify:receivable`).
 
 ### Symboles neufs
 
@@ -35,11 +38,20 @@ ensuite acquitté 13 élargissements sans qu'aucun tag ne les porte. Cette versi
 | `GroupInvitePolicy` | `OWNER` · `ADMINS` · `MEMBERS` | réglages de ligue (colonnes `String`, pas des enums Prisma) |
 | `GroupLeaderboardVisibility` | `ALL` · `TOP_3` · `HIDDEN` | idem |
 | `GroupEventCreationPolicy` | `OWNER` · `ADMINS` · `MEMBERS` | idem (gouverne les **défis** de groupe malgré son nom) |
-| `NOTIFICATION_TYPES_NEVER_EMITTED` | 8 types déclarés sans aucun émetteur serveur | refonte P4 |
+| `NOTIFICATION_TYPES_NEVER_EMITTED` | 7 types déclarés sans aucun émetteur serveur | refonte P4 |
+| `DisputeResolution` | `MAINTAINED` · `REVERSED` · `CANCELLED` | valeurs servies hors Prisma (API-704) |
+| `BetQuoteKind` | `PROJECTED_EVEN_MONEY` · `LIVE_POT` · `UNAVAILABLE` | devis de pari (API-713) |
+| `BetQuoteReason` | `MARKET_NOT_DETERMINABLE` · `EVENT_NOT_OPEN` · `AMOUNT_BELOW_TIER_MIN` · `LIVE_POT_CAPACITY_REACHED` · `LIVE_POT_BET_DISPLACES_BETS` | idem |
+| `GroupBetVisibility` | `PUBLIC` · `AMOUNT_HIDDEN` · `ANONYMOUS` · `AFTER_CLOSE` | paris de ligue (API-713) |
+| `BettingLockedReason` | `pool_phase_active` · `betting_closed` | code WebSocket (API-713) |
+| `WalletReferenceType` | 20 valeurs, dont `'cascade-bet'` (clé citée) | `referenceType` des transactions (API-713) — liste **ouverte** : prévoir un repli |
+| `PlayerRank` | `LEGENDARY` · `DIAMOND` · `PLATINUM` · `GOLD` · `SILVER` · `BRONZE` | rangs servis (API-724) — ni `NONE` ni `VIP` |
+| `WS_EVENTS_NEVER_EMITTED` | `event:pool_phase_imminent` · `event:pool_phase_started` · `dm:message_deleted` | canaux déclarés sans émetteur (API-711, API-712) |
 
 > ⚠️ **`NOTIFICATION_TYPES_NEVER_EMITTED` : ne pas router ces types, ne leur câbler ni écran ni icône.**
-> Le serveur ne les enverra jamais. Il inclut les deux types muraux de
-> `WALL_NOTIFICATION_TYPES_DECLARED_ONLY`.
+> Le serveur ne les enverra jamais. Il inclut le type mural de `WALL_NOTIFICATION_TYPES_DECLARED_ONLY`
+> (`WALL_BET_COMPLETED`). Même règle pour `WS_EVENTS_NEVER_EMITTED` : ne pas écouter ces canaux ; un
+> message privé supprimé arrive par `dm:message_updated`.
 
 ### Valeurs ajoutées à des symboles existants
 
@@ -49,7 +61,7 @@ ensuite acquitté 13 élargissements sans qu'aucun tag ne les porte. Cette versi
 - `NotificationType` — `WALL_BET_COMMENTED`, `DISPUTE_RESOLVED`, `PAYMENT_SUCCEEDED`, `PAYMENT_FAILED`,
   `REFERRAL_JOINED`, `REFERRAL_FIRST_WIN`, `SONIC_PACK_APPROVED`, `SONIC_PACK_REJECTED`,
   `SONIC_STICKER_SAVED`, `MENTIONED` (65 → 75).
-- `WALL_NOTIFICATION_TYPES_EMITTED` — `WALL_BET_COMMENTED`.
+- `WALL_NOTIFICATION_TYPES_EMITTED` — `WALL_BET_COMMENTED`, `WALL_BET_RELEASED` (4 → 6).
 - `ShopItemType` — `KLASH_INK` (l'encre de la pique d'une carte de klash).
 - `EmailVerificationPurpose` — `TWO_FACTOR`.
 - `MissionType` — `SEASON`.
@@ -62,6 +74,15 @@ ensuite acquitté 13 élargissements sans qu'aucun tag ne les porte. Cette versi
 > voulu : c'est la seule façon pour un ajout d'être bruyant. Chez `ktkarena-web`, `ITEM_TYPE_CONFIG`
 > (`src/types/shop.ts`) doit recevoir son entrée **dans la PR qui bumpe** (WEB-44). Un
 > `Object.values(ShopItemType)` itéré sans garde planterait sinon à l'exécution.
+
+### Reclassement : `WALL_BET_RELEASED` est désormais émis
+
+`WALL_BET_RELEASED` **quitte** `WALL_NOTIFICATION_TYPES_DECLARED_ONLY` (2 → 1) et entre dans
+`WALL_NOTIFICATION_TYPES_EMITTED` : depuis l'api #628, l'annulation d'un klash par l'administration
+notifie son auteur. La valeur existe toujours dans `NotificationType` ; seule sa classe change. Un
+consommateur qui réunit les deux listes (le web, `WALL_NOTIFICATION_TYPES` dans `src/types/wall.ts`)
+garde la même union ; un consommateur qui testait `DECLARED_ONLY.includes(WALL_BET_RELEASED)` reçoit
+une erreur de type, et c'est voulu.
 
 ### Consommateurs
 

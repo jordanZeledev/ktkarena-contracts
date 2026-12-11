@@ -1,7 +1,7 @@
 {
   "name": "@ktk/contracts",
   "version": "1.6.0",
-  "description": "Shared enums and types published by ktkarena-api for KTKArena clients. Mirror of ktkarena-api/src/shared/contracts.ts (generated from prisma/schema.prisma, websocket.types.ts, bet-origin.type.ts and group-settings.constants.ts).",
+  "description": "Shared enums and types published by ktkarena-api for KTKArena clients. Mirror of ktkarena-api/src/shared/contracts.ts (generated from prisma/schema.prisma, websocket.types.ts, bet-origin.type.ts, group-settings.constants.ts and served-values.constants.ts).",
   "type": "module",
   "main": "./dist/index.js",
   "module": "./dist/index.js",

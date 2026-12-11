@@ -5,6 +5,7 @@
 //               + ktkarena-api/src/modules/websocket/websocket.types.ts
 //               + ktkarena-api/src/shared/bet-origin.type.ts
 //               + ktkarena-api/src/shared/group-settings.constants.ts
+//               + ktkarena-api/src/shared/served-values.constants.ts
 //
 // Flux de mise à jour : dans ktkarena-api, `npm run generate:contracts`, puis
 // synchroniser ici (voir README.md) et bumper la version de ce paquet.
@@ -873,7 +874,7 @@ export const WsClientEvent = {
 export type WsClientEvent = (typeof WsClientEvent)[keyof typeof WsClientEvent];
 
 /** @deprecated Alias de compat émis en doublon du nom canonique —
- * ne pas utiliser pour du neuf. Retrait suivi dans DEPRECATION.md. */
+ * ne pas utiliser pour du neuf. Retrait suivi dans ktkarena-api/DEPRECATION.md. */
 export const WS_LEGACY_ODDS_UPDATE = 'odds:update';
 
 // === Sous-catégories par thématique (event sourcing/oracles) ===
@@ -1037,6 +1038,88 @@ export const GroupEventCreationPolicy = {
 export type GroupEventCreationPolicy =
   (typeof GroupEventCreationPolicy)[keyof typeof GroupEventCreationPolicy];
 
+// === Valeurs servies hors enum Prisma (colonnes String, unions, codes WS) ===
+// Source: src/shared/served-values.constants.ts — la même liste valide les
+// DTO et type le code serveur.
+export const DisputeResolution = {
+  MAINTAINED: 'MAINTAINED',
+  REVERSED: 'REVERSED',
+  CANCELLED: 'CANCELLED',
+} as const;
+export type DisputeResolution =
+  (typeof DisputeResolution)[keyof typeof DisputeResolution];
+export const BetQuoteKind = {
+  PROJECTED_EVEN_MONEY: 'PROJECTED_EVEN_MONEY',
+  LIVE_POT: 'LIVE_POT',
+  UNAVAILABLE: 'UNAVAILABLE',
+} as const;
+export type BetQuoteKind = (typeof BetQuoteKind)[keyof typeof BetQuoteKind];
+export const BetQuoteReason = {
+  MARKET_NOT_DETERMINABLE: 'MARKET_NOT_DETERMINABLE',
+  EVENT_NOT_OPEN: 'EVENT_NOT_OPEN',
+  AMOUNT_BELOW_TIER_MIN: 'AMOUNT_BELOW_TIER_MIN',
+  LIVE_POT_CAPACITY_REACHED: 'LIVE_POT_CAPACITY_REACHED',
+  LIVE_POT_BET_DISPLACES_BETS: 'LIVE_POT_BET_DISPLACES_BETS',
+} as const;
+export type BetQuoteReason =
+  (typeof BetQuoteReason)[keyof typeof BetQuoteReason];
+export const GroupBetVisibility = {
+  PUBLIC: 'PUBLIC',
+  AMOUNT_HIDDEN: 'AMOUNT_HIDDEN',
+  ANONYMOUS: 'ANONYMOUS',
+  AFTER_CLOSE: 'AFTER_CLOSE',
+} as const;
+export type GroupBetVisibility =
+  (typeof GroupBetVisibility)[keyof typeof GroupBetVisibility];
+export const BettingLockedReason = {
+  pool_phase_active: 'pool_phase_active',
+  betting_closed: 'betting_closed',
+} as const;
+export type BettingLockedReason =
+  (typeof BettingLockedReason)[keyof typeof BettingLockedReason];
+export const WalletReferenceType = {
+  bet: 'bet',
+  'cascade-bet': 'cascade-bet',
+  counterparty_cancel_release: 'counterparty_cancel_release',
+  unmatched_cancel: 'unmatched_cancel',
+  matching_residual_refund: 'matching_residual_refund',
+  match: 'match',
+  pool: 'pool',
+  pool_phase: 'pool_phase',
+  bet_queue: 'bet_queue',
+  queue: 'queue',
+  resolution_residual: 'resolution_residual',
+  forced_close_residual: 'forced_close_residual',
+  late_placement: 'late_placement',
+  wall_bet: 'wall_bet',
+  wall_bet_proposal: 'wall_bet_proposal',
+  payment: 'payment',
+  shop_pack: 'shop_pack',
+  signup_bonus: 'signup_bonus',
+  admin_adjustment: 'admin_adjustment',
+  account_deletion_forfeit: 'account_deletion_forfeit',
+} as const;
+export type WalletReferenceType =
+  (typeof WalletReferenceType)[keyof typeof WalletReferenceType];
+export const PlayerRank = {
+  LEGENDARY: 'LEGENDARY',
+  DIAMOND: 'DIAMOND',
+  PLATINUM: 'PLATINUM',
+  GOLD: 'GOLD',
+  SILVER: 'SILVER',
+  BRONZE: 'BRONZE',
+} as const;
+export type PlayerRank = (typeof PlayerRank)[keyof typeof PlayerRank];
+/**
+ * Canaux WebSocket DÉCLARÉS mais JAMAIS émis (émetteurs sans appelant) : ne
+ * pas les écouter. Un message privé supprimé arrive par `dm:message_updated`.
+ */
+export const WS_EVENTS_NEVER_EMITTED = [
+  'event:pool_phase_imminent',
+  'event:pool_phase_started',
+  'dm:message_deleted',
+] as const;
+
 // === Sous-ensembles sémantiques (émis / informatifs) ===
 // Propriétés du CODE serveur, non dérivables du schéma. Gardées par
 // src/shared/contracts/contracts-semantics.guard.spec.ts.
@@ -1047,6 +1130,7 @@ export const WALL_NOTIFICATION_TYPES_EMITTED = [
   NotificationType.WALL_PROPOSAL_DECLINED,
   NotificationType.WALL_BET_MATCHED,
   NotificationType.WALL_BET_COMMENTED,
+  NotificationType.WALL_BET_RELEASED,
 ] as const;
 /**
  * Déclarés en base, AUCUN émetteur serveur — NE PAS router, NE PAS câbler
@@ -1055,7 +1139,6 @@ export const WALL_NOTIFICATION_TYPES_EMITTED = [
  */
 export const WALL_NOTIFICATION_TYPES_DECLARED_ONLY = [
   NotificationType.WALL_BET_COMPLETED,
-  NotificationType.WALL_BET_RELEASED,
 ] as const;
 /**
  * Refonte P4 — TOUS les types déclarés en base sans AUCUN émetteur serveur
@@ -1070,7 +1153,6 @@ export const NOTIFICATION_TYPES_NEVER_EMITTED = [
   NotificationType.SHOP_NEW_ITEM,
   NotificationType.RANKING_OVERTAKEN,
   NotificationType.WALL_BET_COMPLETED,
-  NotificationType.WALL_BET_RELEASED,
 ] as const;
 /**
  * INFORMATIF : montant réel, AUCUN mouvement de portefeuille. À EXCLURE de
