@@ -31,9 +31,17 @@ export function readGitTree(repo, ref, dir = 'src') {
   return out;
 }
 
-/** Sha court d'une ref, pour dater un relevé. */
+/**
+ * Sha complet du commit d'une ref. À résoudre UNE fois, puis tout lire sur ce sha : un `git fetch`
+ * concurrent peut déplacer la ref entre deux lectures.
+ */
 export const revParse = (repo, ref) =>
-  execFileSync('git', ['-C', repo, 'rev-parse', '--short', ref]).toString('utf8').trim();
+  execFileSync('git', ['-C', repo, 'rev-parse', '--verify', '--quiet', `${ref}^{commit}`]).toString('utf8').trim();
+
+/** Retire les commentaires `/* … *\/` et `// …` (les valeurs ne sont jamais lues dans un commentaire). */
+const sansCommentaires = (s) => s.replace(/\/\*[\s\S]*?\*\//g, '').replace(/\/\/[^\n]*/g, '');
+// Un membre d'union, précédé d'éventuels blancs et commentaires.
+const MEMBRE = String.raw`(?:(?:\s|\/\*[\s\S]*?\*\/|\/\/[^\n]*)*\|?\s*(?:'[^'\n]+'|"[^"\n]+"))`;
 
 /** Contenu d'un fichier d'un dépôt à une ref (LF). */
 export const gitShow = (repo, ref, path) =>
@@ -41,7 +49,9 @@ export const gitShow = (repo, ref, path) =>
 
 /**
  * Enums d'un fichier de contrat : objets `as const`, `enum`, tableaux `as const`, unions de littéraux,
- * fonctions (marquées '<function>'). Rend { symbole: [valeurs] }.
+ * fonctions et fonctions fléchées exportées (marquées '<function>'). Rend { symbole: [valeurs] }.
+ * Une clé peut contenir `-`, `:` ou `.` (`'cascade-bet'`, `'bet:matched'`) ; une entrée peut tenir sur une
+ * ligne (`{ A: 'A', B: 'B' }`).
  */
 export function extractEnums(src0) {
   const src = norm(src0);
@@ -49,25 +59,26 @@ export function extractEnums(src0) {
   const objRe = /export\s+(?:const\s+(\w+)\s*(?::[^=]+)?=\s*\{|enum\s+(\w+)\s*\{)([\s\S]*?)\n\}/g;
   for (const m of src.matchAll(objRe)) {
     const vals = [];
-    for (const v of m[3].matchAll(/^\s*['"]?(\w+)['"]?\s*[:=]\s*['"]([^'"]+)['"]/gm)) vals.push(v[2]);
+    for (const v of sansCommentaires(m[3]).matchAll(/(?:^|,)\s*['"]?([\w:.-]+)['"]?\s*[:=]\s*['"]([^'"]+)['"]/gm)) vals.push(v[2]);
     if (vals.length) out[m[1] || m[2]] = vals;
   }
-  const arrRe = /export\s+const\s+(\w+)\s*(?::[^=]+)?=\s*\[([\s\S]*?)\]\s*(?:as const)?/g;
+  const arrRe = /export\s+const\s+(\w+)\s*(?::[^=]+)?=\s*\[([\s\S]*?)\]/g;
   for (const m of src.matchAll(arrRe)) {
     const vals = [];
-    for (const v of m[2].matchAll(/(?:\w+\.(\w+)|['"]([^'"]+)['"])/g)) vals.push(v[1] || v[2]);
+    for (const v of sansCommentaires(m[2]).matchAll(/(?:\w+\.(\w+)|['"]([^'"]+)['"])/g)) vals.push(v[1] || v[2]);
     if (vals.length && !out[m[1]]) out[m[1]] = vals;
   }
-  const unionRe = /export\s+type\s+(\w+)\s*=\s*((?:\s*\|?\s*'[^']+')+)\s*;/g;
+  const unionRe = new RegExp(String.raw`export\s+type\s+(\w+)\s*=\s*(${MEMBRE}+)\s*;`, 'g');
   for (const m of src.matchAll(unionRe)) {
-    const vals = [...m[2].matchAll(/'([^']+)'/g)].map((x) => x[1]);
+    const vals = [...sansCommentaires(m[2]).matchAll(/['"]([^'"]+)['"]/g)].map((x) => x[1]);
     if (vals.length && !out[m[1]]) out[m[1]] = vals;
   }
   for (const m of src.matchAll(/export\s+function\s+(\w+)/g)) out[m[1]] = ['<function>'];
+  for (const m of src.matchAll(/export\s+const\s+(\w+)\s*(?::[^=]+)?=\s*(?:async\s+)?\([^)]*\)\s*(?::[^=]+)?=>/g)) out[m[1]] = ['<function>'];
   return out;
 }
 
-/** Compare deux extractions. Rend { total, autre, identiques, lignes[] }. */
+/** Compare deux extractions. Rend { total, identiques, lignes[] }. */
 export function compare(a, b, label = 'autre') {
   let same = 0;
   const rows = [];
@@ -79,14 +90,15 @@ export function compare(a, b, label = 'autre') {
     else same++;
   }
   for (const k of Object.keys(b)) if (!(k in a)) rows.push(`EN_TROP ${k} (${label} seulement)`);
-  return { total: Object.keys(a).length, autre: Object.keys(b).length, identiques: same, lignes: rows };
+  return { total: Object.keys(a).length, identiques: same, lignes: rows };
 }
 
 const lineOf = (t, i) => t.slice(0, i).split('\n').length;
 
 /**
  * Miroirs DÉCLARÉS dans un arbre client (unions, enums, objets, Record, tableaux), chacun apparié au
- * symbole api le plus proche (≥ 50 % de ses valeurs, au moins 2 en commun).
+ * symbole api le plus proche : au moins 2 valeurs en commun, et au moins 50 % des valeurs de la COPIE
+ * présentes dans le symbole. Les commentaires au milieu d'une union sont sautés.
  * Rend des lignes [fichier:ligne, nom, genre, symbole api, n/N, manque, en trop].
  */
 export function declsOf(api, texts) {
@@ -97,8 +109,8 @@ export function declsOf(api, texts) {
   for (const [rel, t] of texts) {
     if (isTest(rel)) continue;
     const decls = [];
-    for (const m of t.matchAll(/type\s+(\w+)\s*=\s*((?:\s*\|?\s*(?:'[^'\n]+'|"[^"\n]+"))+)/g))
-      decls.push([m[1], 'union', [...m[2].matchAll(/['"]([^'"]+)['"]/g)].map((x) => x[1]), m.index]);
+    for (const m of t.matchAll(new RegExp(String.raw`type\s+(\w+)\s*=\s*(${MEMBRE}+)`, 'g')))
+      decls.push([m[1], 'union', [...sansCommentaires(m[2]).matchAll(/['"]([^'"]+)['"]/g)].map((x) => x[1]), m.index]);
     for (const m of t.matchAll(/enum\s+(\w+)\s*\{([^}]*)\}/g))
       decls.push([m[1], 'enum', [...m[2].matchAll(/=\s*['"]([^'"]+)['"]/g)].map((x) => x[1]), m.index]);
     // objet / Record : les VALEURS chaînes si elles ressemblent à des canaux (clé ≠ valeur), sinon les CLÉS

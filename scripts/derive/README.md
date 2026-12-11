@@ -11,15 +11,17 @@ la mesure qui dit si ces copies suivent encore le serveur. Première mesure le 2
 # dans chaque dépôt lu : git fetch origin   (la lecture ne le fait pas)
 npm run audit:derive
 # ou, avec d'autres dépôts ou d'autres refs :
-node scripts/derive/run.mjs --out /tmp/derive \
+node scripts/derive/run.mjs --out ../derive-releve \
   --api ../ktkarena-api@origin/main --web ../ktkarena-web@origin/master \
   --mobile ../ktkarena-mobile@origin/feat/hig-vague-0-maquettes --admin ../ktkarena-admin@origin/HEAD
 ```
 
-Par défaut, les dépôts sont les dossiers frères de ce paquet, les refs celles ci-dessus, et les sorties
-vont dans `./derive-out/` (ignoré par git). `--sans <client>` saute un client. Les arbres sont lus par
-`git ls-tree` et `git cat-file` : aucun checkout, rien n'est écrit dans les dépôts lus. Un passage
-complet prend environ 25 s.
+Par défaut, les dépôts sont les dossiers frères de ce paquet, les refs celles ci-dessus (le mobile part
+de sa base de production, `feat/hig-vague-0-maquettes`, pas de `main`), et les sorties vont dans
+`derive-out/` à la racine du paquet (ignoré par git), d'où qu'on lance le script. `--sans <client>`
+saute un client. Chaque ref est résolue une fois en sha, puis les arbres sont lus sur ce sha par
+`git ls-tree` et `git cat-file` : aucun checkout, rien n'est écrit dans les dépôts lus, et un `git fetch`
+concurrent ne mélange pas deux états. Un passage complet prend environ 25 s.
 
 ## Ce qui sort
 
@@ -35,16 +37,21 @@ d'options sont des usages, souvent des sous-ensembles voulus. Ils restent dans `
 
 ## Critère de fin de lancement
 
-Tableau A sans ❌ ni ⚠️ dans la colonne paquet, tableau B sans 🔴, et chaque ⚠️ client qualifié dans
+Aucun ❌ ni ⚠️ dans la colonne paquet des tableaux A et B (le résumé les compte : « écarts côté
+paquet »), tableau B sans 🔴, et chaque ⚠️ client qualifié dans
 le fichier de dérive (« sous-ensemble voulu », ou corrigé). Le script ne juge pas : il relève. Un ⚠️
 client peut être voulu (un filtre qui n'offre que trois statuts), c'est à la session du client de le dire.
 
 ## Limites connues
 
-- L'appariement est heuristique (≥ 50 % des valeurs, au moins 2 en commun). Une copie de 2 valeurs peut
+- L'appariement est heuristique : au moins 2 valeurs en commun, et au moins 50 % des valeurs de la copie
+  présentes dans le symbole. Une copie de 2 valeurs peut
   être rattachée au mauvais symbole ; une copie écrite autrement (valeurs calculées, `z.enum`) n'est pas vue.
 - Les fichiers de test (`*.test.ts`, `*.spec.ts`, `__tests__`, `__mocks__`) sont exclus des copies ; le relevé
   des littéraux de canaux (tableau B) n'exclut que `*.test.*` et `*.spec.*`, comme la mesure du 2026-12-10.
+- Les objets du contrat et des clients ne sont lus que sur plusieurs lignes (fermés par `}` en début de
+  ligne), et les clés d'objets clients que si elles sont indentées de 2 espaces (pas de tabulations).
+  Un objet imbriqué (`SUBCATEGORIES`) mêle ses valeurs : slugs et libellés.
 - Le tableau B lit `SocketEventMap` dans `src/types/socket.ts` (web, mobile) et les littéraux
   `domaine:action` partout ; un canal construit par concaténation n'est pas vu.
 
@@ -56,5 +63,5 @@ sort aussi en 1 (ex. `v1.5.0` → `v1.6.0` : `WALL_BET_RELEASED` quitte `WALL_NO
 c'est voulu, il doit être expliqué dans le CHANGELOG.
 
 ```sh
-git show v1.6.0:src/index.ts > /tmp/a.ts && node scripts/derive/symdiff.mjs /tmp/a.ts src/index.ts
+git show v1.6.0:src/index.ts > ancien.ts && node scripts/derive/symdiff.mjs ancien.ts src/index.ts
 ```

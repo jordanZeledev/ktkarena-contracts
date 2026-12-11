@@ -2,25 +2,25 @@
 // Différence de symboles entre deux versions du contrat, pour écrire une entrée du CHANGELOG.
 //
 //   node scripts/derive/symdiff.mjs <ancien.ts> <nouveau.ts>
-//   ex. : git show v1.6.0:src/index.ts > /tmp/a.ts && node scripts/derive/symdiff.mjs /tmp/a.ts src/index.ts
+//   ex. : git show v1.6.0:src/index.ts > ancien.ts && node scripts/derive/symdiff.mjs ancien.ts src/index.ts
 //
-// Rend : les valeurs ajoutées par symbole existant, les symboles neufs, et les retraits (qui doivent
-// rester vides : le paquet n'a jamais retiré ni renommé une valeur d'enum, voir CHANGELOG).
+// Rend les valeurs ajoutées par symbole existant, les symboles neufs, et les retraits. Code de sortie 1
+// s'il y a un retrait : le paquet n'a jamais retiré ni renommé une valeur d'ENUM, mais un reclassement
+// entre sous-ensembles sémantiques (v1.5.0 → v1.6.0 : WALL_BET_RELEASED) en est un aussi. Il est voulu
+// et doit alors être expliqué dans le CHANGELOG.
+// Même extracteur que l'audit (lib.mjs) : clés à tiret, entrées sur une ligne, commentaires sautés.
 import { readFileSync } from 'node:fs';
+import { extractEnums } from './lib.mjs';
 
-const parse = (f) => {
-  const t = readFileSync(f, 'utf8').replace(/\r\n/g, '\n');
-  const m = {};
-  for (const x of t.matchAll(/export const (\w+) = ([[{])([\s\S]*?)[\]}] as const;/g))
-    m[x[1]] = new Set([...x[3].matchAll(/^\s*(?:'([^']+)'|(\w+(?:\.\w+)?))\s*[:,]/gm)].map((y) => y[1] ?? y[2]));
-  return m;
-};
 const args = process.argv.slice(2);
 if (args.length !== 2) {
   console.error('usage : node scripts/derive/symdiff.mjs <ancien.ts> <nouveau.ts>');
   process.exit(2);
 }
-const [a, b] = args.map(parse);
+const [a, b] = args.map((f) => {
+  const e = extractEnums(readFileSync(f, 'utf8'));
+  return Object.fromEntries(Object.entries(e).map(([k, v]) => [k, new Set(v)]));
+});
 const neufs = Object.keys(b).filter((k) => !a[k]);
 let ajouts = 0;
 let touches = 0;
