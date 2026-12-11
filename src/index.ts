@@ -187,6 +187,7 @@ export const ShopItemType = {
   KLASH_STICKER: 'KLASH_STICKER',
   KLASH_TEXTURE: 'KLASH_TEXTURE',
   KLASH_INK: 'KLASH_INK',
+  KLASH_THEME: 'KLASH_THEME',
 } as const;
 export type ShopItemType = (typeof ShopItemType)[keyof typeof ShopItemType];
 

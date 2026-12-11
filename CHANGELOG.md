@@ -14,6 +14,24 @@ cette entrée).
 
 ---
 
+## v1.7.0 — 2026-12-11
+
+**Une valeur : `ShopItemType.KLASH_THEME`**, le thème d'une carte de klash, quatrième emplacement
+d'habillage après `KLASH_STICKER`, `KLASH_TEXTURE` et `KLASH_INK` (« thèmes de carte klash »,
+phase 1 ; API #662). Rien n'est retiré ni renommé. Le corps de `src/index.ts` est identique à
+`contracts.ts` de l'API `main` `396be08b` (empreinte `ea4453f2…`, vérifiée par `verify:receivable`).
+
+> ⚠️ **Le web casse à la compilation en montant :** `ITEM_TYPE_CONFIG` (`src/types/shop.ts:121`) est un
+> `Record<ShopItemType, …>` exhaustif ; il lui faut une entrée `KLASH_THEME`. D'ici là, le repli
+> `configDuType()` couvre la valeur à l'exécution, puisque l'API peut déjà la servir.
+>
+> Mobile et console d'administration ne consomment pas le paquet en production ; la garde vitest de
+> la console (ADM-58) verra la valeur quand elle épinglera `v1.7.0`.
+
+Rappel F-14 : changer la ref `#v1.6.0` → `#v1.7.0` dans `package.json`, **puis** `npm update @ktk/contracts`.
+
+---
+
 ## v1.6.0 — 2026-12-11
 
 **Resynchronisation : 86 jours de dérive acquittée, jamais publiée.** Le contrat de l'API a dépassé
