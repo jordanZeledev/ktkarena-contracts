@@ -85,7 +85,7 @@ d'installation :
 > Le dernier est le seul qui prouve quelque chose à l'exécution :
 > ```ts
 > import { CONTRACTS_VERSION } from '@ktk/contracts/version';
-> expect(CONTRACTS_VERSION).toBe('1.6.0'); // la version que TON package.json épingle : échoue quand l'installé diverge
+> expect(CONTRACTS_VERSION).toBe('1.7.0'); // la version que TON package.json épingle : échoue quand l'installé diverge
 > ```
 
 ## Flux de mise à jour
@@ -112,13 +112,14 @@ automatiquement. Les gardes de l'étape 4 existent, la copie de l'étape 3 reste
 > le paquet en production, et c'est une **décision** (n° 2 du lancement), pas un oubli.
 
 - `ktkarena-web` : **consomme réellement le paquet**, via une dépendance **git** —
-  `github:jordanZeledev/ktkarena-contracts#v1.5.0` (PR web #152, lockfile résolu sur `6dcbbdf`).
-  Monte en `v1.6.0` en changeant la ref `#v1.5.0` → `#v1.6.0` **puis** `npm update @ktk/contracts`
-  (ou `npm install "github:jordanZeledev/ktkarena-contracts#v1.6.0"`), et WEB-44 et les deux
-  `Record<TransactionType, …>` de `LedgerTable.tsx` au plus tard dans la même PR (voir CHANGELOG).
+  `github:jordanZeledev/ktkarena-contracts#v1.6.0` (PR web #246, lockfile résolu sur `c2eb37a`).
+  Monte en `v1.7.0` en changeant la ref `#v1.6.0` → `#v1.7.0` **puis** `npm update @ktk/contracts`
+  (ou `npm install "github:jordanZeledev/ktkarena-contracts#v1.7.0"`), avec l'entrée `KLASH_THEME`
+  de `ITEM_TYPE_CONFIG` (`src/types/shop.ts`) dans la même PR (voir CHANGELOG).
 - `ktkarena-admin` : **ne l'importe pas en production**. Ses enums sont recopiés à la main (une
-  trentaine de types dans une vingtaine de fichiers). Décision n° 2 : ils seront confrontés à ce paquet par un **test vitest** (à écrire par la console à partir de `v1.6.0`) :
+  trentaine de types dans une vingtaine de fichiers). Décision n° 2 : ils seront confrontés à ce paquet par un **test vitest** (ADM-58, PR admin #173, épinglé sur `v1.6.0`) :
   `@ktk/contracts` en `devDependency` épinglée sur le tag, importée par le seul fichier de test. Rien
-  n'entre dans le bundle.
+  n'entre dans le bundle. Monter en `v1.7.0` fait échouer la garde tant que `KLASH_THEME` manque au
+  miroir `shopApi.ts`, puis à `TYPE_LABELS` et `TYPE_COLORS` de `ShopAdminPage.tsx` (voir CHANGELOG).
 - `ktkarena-mobile` : **ne l'importe pas en production**. Ses miroirs (une quarantaine de types) sont
   confrontés à ce contenu par sa garde `ds:enums`, que le mobile étend pendant le lancement (décision n° 2). ⚠️ **NE PAS utiliser `file:../`** — les builds EAS cloud n'uploadent que le repo, une dépendance vers un dossier frère casse le build (vérifié juin 2026, fix/wallet-types-pagination). Deux options : dépendance **git** (`github:jordanZeledev/ktkarena-contracts#vX.Y.Z`, fonctionne sur EAS car npm la résout à l'installation et le dépôt est public), ou conserver une copie vendorée locale synchronisée par script avec commentaire pointant vers la source de vérité (état actuel).
