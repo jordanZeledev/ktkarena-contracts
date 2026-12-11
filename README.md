@@ -1,26 +1,26 @@
 # @ktk/contracts
 
-Package partagé d'enums et types entre `ktkarena-api` et tous les clients KTKArena (mobile, admin, web).
+Package partagé d'enums et types publiés par `ktkarena-api` pour les clients KTKArena. Seul `ktkarena-web` l'importe en production ; le mobile et la console s'y confrontent (voir « Migration des clients existants »).
 
-**Source de vérité :** `ktkarena-api/prisma/schema.prisma` → généré via `npm run generate:contracts` dans le repo API.
+**Source de vérité :** `ktkarena-api/src/shared/contracts.ts`, généré par `npm run generate:contracts` dans le dépôt API à partir de cinq sources : `prisma/schema.prisma`, `src/modules/websocket/websocket.types.ts`, `src/shared/bet-origin.type.ts`, `src/shared/group-settings.constants.ts` et `src/shared/served-values.constants.ts` (ces trois dernières ne sont pas des enums Prisma).
 
 ## Pourquoi ce package
 
-Avant, `contracts.ts` était copié manuellement de l'API vers admin et mobile à chaque release. Avec un 4e consommateur (ktkarena-web), la copie manuelle devient un risque de désynchronisation. Ce package centralise le fichier.
+Ce paquet publie, sous un tag git, le contrat que l'API génère (`ktkarena-api/src/shared/contracts.ts`). Il est consommé par `ktkarena-web`. Le mobile et la console recopient leurs enums à la main et les confrontent à ce contenu (voir « Migration des clients existants »).
 
 ## Consommation
 
 ### En local (développement) — via `file:`
 
-Dans le `package.json` du client :
+Pour essayer un contrat non publié depuis un dossier frère. **Ne jamais committer cette forme** : aucun
+client ne l'utilise, et elle casse les builds qui n'ont que le dépôt (EAS, Vercel). Dans le
+`package.json` du client :
 
 ```json
 "dependencies": {
   "@ktk/contracts": "file:../ktkarena-contracts"
 }
 ```
-
-`ktkarena-web` utilise déjà ce mode.
 
 ### En CI / production — via dépendance git (recommandé)
 
@@ -46,7 +46,7 @@ Dans le `package.json` du client :
    > **Conséquence à tenir :** ne jamais committer ici quoi que ce soit qu'on ne publierait pas.
 2. Dans les clients :
    ```json
-   "@ktk/contracts": "github:<org>/ktkarena-contracts#v1.0.0"
+   "@ktk/contracts": "github:jordanZeledev/ktkarena-contracts#vX.Y.Z"
    ```
 3. Le `prepare` script compile automatiquement `dist/` à l'installation.
 
@@ -85,12 +85,12 @@ d'installation :
 > Le dernier est le seul qui prouve quelque chose à l'exécution :
 > ```ts
 > import { CONTRACTS_VERSION } from '@ktk/contracts/version';
-> expect(CONTRACTS_VERSION).toBe('1.4.0'); // échoue quand tu prends du retard
+> expect(CONTRACTS_VERSION).toBe('1.6.0'); // la version que TON package.json épingle : échoue quand l'installé diverge
 > ```
 
 ## Flux de mise à jour
 
-1. Modifier `schema.prisma` dans `ktkarena-api`.
+1. Modifier l'une des cinq sources (voir en tête) dans `ktkarena-api`.
 2. `npm run generate:contracts` dans l'API.
 3. Copier `ktkarena-api/src/shared/contracts.ts` → `ktkarena-contracts/src/index.ts` (conserver
    l'en-tête de ce fichier).
@@ -107,14 +107,18 @@ automatiquement. Les gardes de l'étape 4 existent, la copie de l'étape 3 reste
 
 ## Migration des clients existants
 
-> ⚠️ **État réellement mesuré le 2026-08-31** — cette section décrivait une intention, pas la
-> réalité. Un seul consommateur sur trois est branché.
+> ⚠️ **État mesuré le 2026-12-10** (audit de dérive du lancement,
+> `ktkarena-lancement/contrats/2026-12-10-derive-des-enums.md`). Un seul consommateur sur trois importe
+> le paquet en production, et c'est une **décision** (n° 2 du lancement), pas un oubli.
 
-- `ktkarena-web` : **consomme réellement le paquet**, via une dépendance **git**, pas `file:` —
-  `package.json` épingle `github:jordanZeledev/ktkarena-contracts#v1.4.0` (57 sites d'import dans
-  `src/`). ⚠️ **Sur `v1.4.0` (PR web #150) :** `v1.5.0` est disponible (`WALLBET_SHARE`, 2026-09-12) —
-  bump à faire de son côté.
-- `ktkarena-admin` : **ne déclare pas le paquet** (zéro occurrence de `@ktk` dans son lockfile). Il a
-  retapé les enums à la main, dans la forme exacte de ce paquet — `src/services/wallApi.ts`,
-  `src/services/transactionsApi.ts`.
-- `ktkarena-mobile` : ⚠️ **NE PAS utiliser `file:../`** — les builds EAS cloud n'uploadent que le repo, une dépendance vers un dossier frère casse le build (vérifié juin 2026, fix/wallet-types-pagination). Deux options : dépendance **git** (`github:<org>/ktkarena-contracts#vX.Y.Z`, fonctionne sur EAS car npm la résout au install), ou conserver une copie vendorée locale synchronisée par script avec commentaire pointant vers la source de vérité (état actuel de `types/wallet.ts`).
+- `ktkarena-web` : **consomme réellement le paquet**, via une dépendance **git** —
+  `github:jordanZeledev/ktkarena-contracts#v1.5.0` (PR web #152, lockfile résolu sur `6dcbbdf`).
+  Monte en `v1.6.0` en changeant la ref `#v1.5.0` → `#v1.6.0` **puis** `npm update @ktk/contracts`
+  (ou `npm install "github:jordanZeledev/ktkarena-contracts#v1.6.0"`), et WEB-44 et les deux
+  `Record<TransactionType, …>` de `LedgerTable.tsx` au plus tard dans la même PR (voir CHANGELOG).
+- `ktkarena-admin` : **ne l'importe pas en production**. Ses enums sont recopiés à la main (une
+  trentaine de types dans une vingtaine de fichiers). Décision n° 2 : ils seront confrontés à ce paquet par un **test vitest** (à écrire par la console à partir de `v1.6.0`) :
+  `@ktk/contracts` en `devDependency` épinglée sur le tag, importée par le seul fichier de test. Rien
+  n'entre dans le bundle.
+- `ktkarena-mobile` : **ne l'importe pas en production**. Ses miroirs (une quarantaine de types) sont
+  confrontés à ce contenu par sa garde `ds:enums`, que le mobile étend pendant le lancement (décision n° 2). ⚠️ **NE PAS utiliser `file:../`** — les builds EAS cloud n'uploadent que le repo, une dépendance vers un dossier frère casse le build (vérifié juin 2026, fix/wallet-types-pagination). Deux options : dépendance **git** (`github:jordanZeledev/ktkarena-contracts#vX.Y.Z`, fonctionne sur EAS car npm la résout à l'installation et le dépôt est public), ou conserver une copie vendorée locale synchronisée par script avec commentaire pointant vers la source de vérité (état actuel).
